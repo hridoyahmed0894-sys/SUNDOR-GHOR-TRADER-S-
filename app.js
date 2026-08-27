@@ -1,88 +1,49 @@
-/* =====================================================
+/* =========================================================
    SUNDOR GHOR TRADER'S
-   COMPLETE RESELLER MANAGEMENT SYSTEM
-   MAIN JAVASCRIPT
-===================================================== */
+   COMPLETE APP.JS
+   Reseller Management Portal
+========================================================= */
 
 
-/* =====================================================
+/* =========================================================
    1. SUPABASE CONFIGURATION
-===================================================== */
+========================================================= */
 
-const SUPABASE_URL =
-    "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
 
-const SUPABASE_ANON_KEY =
-    "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
 
-
-const supabaseClient =
-    window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_ANON_KEY
-    );
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
 
 
-/* =====================================================
-   2. GLOBAL USER VARIABLES
-===================================================== */
+/* =========================================================
+   2. GLOBAL VARIABLES
+========================================================= */
 
 let currentUser = null;
 let currentProfile = null;
 
 
-/* =====================================================
-   3. PAGE CONTROL
-===================================================== */
+/* =========================================================
+   3. BASIC HELPERS
+========================================================= */
 
-function hideAllPages() {
-
-    document.querySelectorAll(".page").forEach(page => {
-        page.classList.add("hidden");
-    });
-
-    const resellerDashboard =
-        document.getElementById("resellerDashboard");
-
-    const adminDashboard =
-        document.getElementById("adminDashboard");
-
-    if (resellerDashboard) {
-        resellerDashboard.classList.add("hidden");
-    }
-
-    if (adminDashboard) {
-        adminDashboard.classList.add("hidden");
-    }
-
+function $(id) {
+    return document.getElementById(id);
 }
 
 
-function showPage(pageId) {
-
-    hideAllPages();
-
-    const page =
-        document.getElementById(pageId);
-
-    if (page) {
-        page.classList.remove("hidden");
-    }
-
+function money(amount) {
+    return "৳" + Number(amount || 0).toFixed(2);
 }
 
-
-/* =====================================================
-   4. SAFE HTML
-===================================================== */
 
 function escapeHTML(value) {
 
-    if (value === null || value === undefined) {
-        return "";
-    }
-
-    return String(value)
+    return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -92,148 +53,146 @@ function escapeHTML(value) {
 }
 
 
-/* =====================================================
-   5. GET CURRENT PROFILE
-===================================================== */
+function showMessage(id, text) {
 
-async function getProfile(userId) {
+    const element = $(id);
 
-    const {
-        data,
-        error
-    } =
-        await supabaseClient
-            .from("profiles")
-            .select("*")
-            .eq("id", userId)
-            .single();
-
-
-    if (error) {
-
-        console.error(
-            "Profile error:",
-            error
-        );
-
-        return null;
+    if (element) {
+        element.textContent = text;
     }
-
-
-    return data;
 
 }
 
 
-/* =====================================================
+/* =========================================================
+   4. PAGE CONTROL
+========================================================= */
+
+function hideAllPages() {
+
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.add("hidden");
+    });
+
+    if ($("resellerDashboard")) {
+        $("resellerDashboard").classList.add("hidden");
+    }
+
+    if ($("adminDashboard")) {
+        $("adminDashboard").classList.add("hidden");
+    }
+
+}
+
+
+function showPage(pageId) {
+
+    hideAllPages();
+
+    const page = $(pageId);
+
+    if (page) {
+        page.classList.remove("hidden");
+    }
+
+}
+
+
+/* =========================================================
+   5. PROFILE
+========================================================= */
+
+async function getProfile(userId) {
+
+    const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+
+    if (error) {
+
+        console.error("Profile error:", error);
+
+        return null;
+    }
+
+    return data;
+}
+
+
+/* =========================================================
    6. LOGIN
-===================================================== */
+========================================================= */
 
 async function login(event) {
 
     event.preventDefault();
 
+    const email = $("loginEmail").value.trim();
+    const password = $("loginPassword").value;
 
-    const email =
-        document
-            .getElementById("loginEmail")
-            .value
-            .trim();
-
-
-    const password =
-        document
-            .getElementById("loginPassword")
-            .value;
+    showMessage(
+        "loginMessage",
+        "Checking your account..."
+    );
 
 
-    const message =
-        document
-            .getElementById("loginMessage");
+    const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
 
+            email: email,
+            password: password
 
-    message.textContent =
-        "Checking your account...";
-
-
-    const {
-        data,
-        error
-    } =
-        await supabaseClient
-            .auth
-            .signInWithPassword({
-
-                email: email,
-
-                password: password
-
-            });
+        });
 
 
     if (error) {
 
-        console.error(error);
+        showMessage(
+            "loginMessage",
+            "Login failed. Please check your email and password."
+        );
 
-        message.textContent =
-            "Login failed. Please check your email and password.";
+        console.error(error);
 
         return;
     }
 
 
-    currentUser =
-        data.user;
-
+    currentUser = data.user;
 
     currentProfile =
-        await getProfile(
-            currentUser.id
-        );
+        await getProfile(currentUser.id);
 
 
     if (!currentProfile) {
 
-        await supabaseClient
-            .auth
-            .signOut();
+        await supabaseClient.auth.signOut();
 
-        currentUser = null;
-
-        message.textContent =
-            "Your account profile was not found.";
+        showMessage(
+            "loginMessage",
+            "Account profile not found."
+        );
 
         return;
     }
 
 
-    /* ACCOUNT STATUS CHECK */
+    if (currentProfile.status !== "active") {
 
-    if (
-        currentProfile.status !==
-        "active"
-    ) {
+        await supabaseClient.auth.signOut();
 
-        await supabaseClient
-            .auth
-            .signOut();
-
-        currentUser = null;
-        currentProfile = null;
-
-        message.textContent =
-            "Your account is not active. Please contact admin.";
+        showMessage(
+            "loginMessage",
+            "Your account is not active. Please contact admin."
+        );
 
         return;
     }
 
 
-    /* ROLE CHECK */
-
-    if (
-        currentProfile.role ===
-        "admin"
-    ) {
+    if (currentProfile.role === "admin") {
 
         await openAdminDashboard();
 
@@ -248,315 +207,214 @@ async function login(event) {
 }
 
 
-/* =====================================================
-   7. REGISTER
-===================================================== */
+/* =========================================================
+   7. REGISTER RESELLER
+========================================================= */
 
 async function registerUser(event) {
 
     event.preventDefault();
 
-
     const name =
-        document
-            .getElementById("registerName")
-            .value
-            .trim();
-
+        $("registerName").value.trim();
 
     const phone =
-        document
-            .getElementById("registerPhone")
-            .value
-            .trim();
-
+        $("registerPhone").value.trim();
 
     const email =
-        document
-            .getElementById("registerEmail")
-            .value
-            .trim();
-
+        $("registerEmail").value.trim();
 
     const password =
-        document
-            .getElementById("registerPassword")
-            .value;
+        $("registerPassword").value;
 
 
-    const message =
-        document
-            .getElementById("registerMessage");
+    showMessage(
+        "registerMessage",
+        "Creating your account..."
+    );
 
 
-    if (password.length < 6) {
+    const { data, error } =
+        await supabaseClient.auth.signUp({
 
-        message.textContent =
-            "Password must contain at least 6 characters.";
+            email: email,
 
-        return;
-    }
+            password: password,
 
+            options: {
 
-    message.textContent =
-        "Creating your reseller account...";
+                data: {
 
+                    full_name: name,
 
-    const {
-        data,
-        error
-    } =
-        await supabaseClient
-            .auth
-            .signUp({
-
-                email: email,
-
-                password: password,
-
-                options: {
-
-                    data: {
-
-                        full_name:
-                            name,
-
-                        phone:
-                            phone
-
-                    }
+                    phone: phone
 
                 }
 
-            });
+            }
+
+        });
 
 
     if (error) {
 
-        console.error(error);
-
-        message.textContent =
-            error.message;
+        showMessage(
+            "registerMessage",
+            error.message
+        );
 
         return;
     }
 
 
-    message.textContent =
-        "Registration successful. Please check your email if email confirmation is enabled.";
-
-}
-
-
-/* =====================================================
-   8. PASSWORD RESET
-===================================================== */
-
-async function resetPassword(event) {
-
-    event.preventDefault();
-
-
-    const email =
-        document
-            .getElementById("resetEmail")
-            .value
-            .trim();
-
-
-    const message =
-        document
-            .getElementById("resetMessage");
-
-
-    message.textContent =
-        "Sending reset link...";
-
-
-    const {
-        error
-    } =
-        await supabaseClient
-            .auth
-            .resetPasswordForEmail(
-                email,
-                {
-                    redirectTo:
-                        window.location.href
-                }
-            );
-
-
-    if (error) {
-
-        message.textContent =
-            error.message;
-
-        return;
-    }
-
-
-    message.textContent =
-        "Password reset link sent to your email.";
-
-}
-
-
-/* =====================================================
-   9. RESELLER DASHBOARD
-===================================================== */
-
-async function openResellerDashboard(profile) {
-
-    currentProfile =
-        profile;
-
-
-    hideAllPages();
-
-
-    const dashboard =
-        document.getElementById(
-            "resellerDashboard"
-        );
-
-
-    if (dashboard) {
-        dashboard.classList.remove("hidden");
-    }
-
-
-    const name =
-        profile.full_name ||
-        "Reseller";
-
-
-    const resellerID =
-        profile.reseller_id ||
-        "Not assigned";
-
-
-    const phone =
-        profile.phone ||
-        "Not available";
-
-
-    const nameElement =
-        document.getElementById(
-            "resellerName"
-        );
-
-
-    const idElement =
-        document.getElementById(
-            "resellerID"
-        );
-
-
-    const balanceElement =
-        document.getElementById(
-            "resellerBalance"
-        );
-
-
-    if (nameElement) {
-
-        nameElement.textContent =
-            name;
-
-    }
-
-
-    if (idElement) {
-
-        idElement.textContent =
-            "Reseller ID: " +
-            resellerID;
-
-    }
-
-
-    if (balanceElement) {
-
-        balanceElement.textContent =
-            "৳" +
-            Number(
-                profile.balance || 0
-            ).toFixed(2);
-
-    }
-
-
-    /* PROFILE DETAILS */
-
-    const profileID =
-        document.getElementById(
-            "profileResellerID"
-        );
-
-
-    const profileName =
-        document.getElementById(
-            "profileResellerName"
-        );
-
-
-    const profilePhone =
-        document.getElementById(
-            "profileResellerPhone"
-        );
-
-
-    if (profileID) {
-        profileID.textContent =
-            resellerID;
-    }
-
-
-    if (profileName) {
-        profileName.textContent =
-            name;
-    }
-
-
-    if (profilePhone) {
-        profilePhone.textContent =
-            phone;
-    }
-
-
-    await loadResellerStats(
-        profile.id
+    /*
+       IMPORTANT:
+       profiles table should have a trigger
+       that creates the profile automatically.
+    */
+
+
+    showMessage(
+        "registerMessage",
+        "Registration successful. Please check your email."
     );
 
 }
 
 
-/* =====================================================
-   10. RESELLER STATISTICS
-===================================================== */
+/* =========================================================
+   8. PASSWORD RESET
+========================================================= */
 
-async function loadResellerStats(userId) {
+async function resetPassword(event) {
 
-    const {
-        data,
-        error
-    } =
-        await supabaseClient
-            .from("orders")
-            .select(
-                "status, profit"
-            )
-            .eq(
-                "reseller_id",
-                userId
+    event.preventDefault();
+
+    const email =
+        $("resetEmail").value.trim();
+
+
+    showMessage(
+        "resetMessage",
+        "Sending reset link..."
+    );
+
+
+    const { error } =
+        await supabaseClient.auth
+            .resetPasswordForEmail(
+                email,
+                {
+                    redirectTo:
+                        window.location.origin +
+                        window.location.pathname
+                }
             );
 
 
     if (error) {
 
+        showMessage(
+            "resetMessage",
+            error.message
+        );
+
+        return;
+    }
+
+
+    showMessage(
+        "resetMessage",
+        "Password reset link sent to your email."
+    );
+
+}
+
+
+/* =========================================================
+   9. RESELLER DASHBOARD
+========================================================= */
+
+async function openResellerDashboard(profile) {
+
+    currentProfile = profile;
+
+    hideAllPages();
+
+
+    if ($("resellerDashboard")) {
+        $("resellerDashboard")
+            .classList.remove("hidden");
+    }
+
+
+    const name =
+        profile.full_name || "Reseller";
+
+    const resellerID =
+        profile.reseller_id || "Not assigned";
+
+    const phone =
+        profile.phone || "Not available";
+
+
+    if ($("resellerName")) {
+        $("resellerName").textContent = name;
+    }
+
+
+    if ($("resellerID")) {
+        $("resellerID").textContent =
+            "Reseller ID: " + resellerID;
+    }
+
+
+    if ($("profileResellerID")) {
+        $("profileResellerID").textContent =
+            resellerID;
+    }
+
+
+    if ($("profileResellerName")) {
+        $("profileResellerName").textContent =
+            name;
+    }
+
+
+    if ($("profileResellerPhone")) {
+        $("profileResellerPhone").textContent =
+            phone;
+    }
+
+
+    if ($("resellerBalance")) {
+        $("resellerBalance").textContent =
+            money(profile.balance);
+    }
+
+
+    await loadResellerStats(profile.id);
+
+}
+
+
+/* =========================================================
+   10. RESELLER STATISTICS
+========================================================= */
+
+async function loadResellerStats(userId) {
+
+    const { data, error } =
+        await supabaseClient
+            .from("orders")
+            .select("status, profit")
+            .eq("reseller_id", userId);
+
+
+    if (error) {
+
         console.error(
-            "Statistics error:",
+            "Order statistics error:",
             error
         );
 
@@ -564,8 +422,7 @@ async function loadResellerStats(userId) {
     }
 
 
-    const orders =
-        data || [];
+    const orders = data || [];
 
 
     const total =
@@ -575,107 +432,67 @@ async function loadResellerStats(userId) {
     const delivered =
         orders.filter(
             order =>
-                order.status ===
-                "delivered"
+                order.status === "delivered"
         ).length;
 
 
     const profit =
         orders.reduce(
-            (
-                total,
-                order
-            ) => {
-
-                return total +
-                    Number(
-                        order.profit || 0
-                    );
-
-            },
+            (sum, order) =>
+                sum + Number(order.profit || 0),
             0
         );
 
 
-    const totalOrders =
-        document.getElementById(
-            "totalOrders"
-        );
-
-
-    const deliveredOrders =
-        document.getElementById(
-            "deliveredOrders"
-        );
-
-
-    const totalProfit =
-        document.getElementById(
-            "totalProfit"
-        );
-
-
-    if (totalOrders) {
-
-        totalOrders.textContent =
+    if ($("totalOrders")) {
+        $("totalOrders").textContent =
             total;
-
     }
 
 
-    if (deliveredOrders) {
-
-        deliveredOrders.textContent =
+    if ($("deliveredOrders")) {
+        $("deliveredOrders").textContent =
             delivered;
-
     }
 
 
-    if (totalProfit) {
-
-        totalProfit.textContent =
-            "৳" +
-            profit.toFixed(2);
-
+    if ($("totalProfit")) {
+        $("totalProfit").textContent =
+            money(profit);
     }
 
 }
 
 
-/* =====================================================
-   11. OPEN PLACE ORDER
-===================================================== */
+/* =========================================================
+   11. PLACE ORDER
+========================================================= */
 
 function openPlaceOrder() {
 
     closeSections();
 
 
-    const section =
-        document.getElementById(
-            "placeOrderSection"
-        );
+    if ($("placeOrderSection")) {
 
-
-    if (section) {
-
-        section.classList.remove(
-            "hidden"
-        );
+        $("placeOrderSection")
+            .classList.remove("hidden");
 
     }
 
 
     fillResellerOrderInfo();
 
+    loadProductsIntoOrderForm();
+
     calculateOrder();
 
 }
 
 
-/* =====================================================
+/* =========================================================
    12. AUTO RESELLER INFORMATION
-===================================================== */
+========================================================= */
 
 function fillResellerOrderInfo() {
 
@@ -684,218 +501,248 @@ function fillResellerOrderInfo() {
     }
 
 
-    const resellerID =
-        document.getElementById(
-            "orderResellerID"
-        );
-
-
-    const resellerName =
-        document.getElementById(
-            "orderResellerName"
-        );
-
-
-    const resellerPhone =
-        document.getElementById(
-            "orderResellerPhone"
-        );
-
-
-    if (resellerID) {
-
-        resellerID.textContent =
-            currentProfile.reseller_id ||
-            "-";
-
+    if ($("orderResellerID")) {
+        $("orderResellerID").textContent =
+            currentProfile.reseller_id || "-";
     }
 
 
-    if (resellerName) {
-
-        resellerName.textContent =
-            currentProfile.full_name ||
-            "-";
-
+    if ($("orderResellerName")) {
+        $("orderResellerName").textContent =
+            currentProfile.full_name || "-";
     }
 
 
-    if (resellerPhone) {
-
-        resellerPhone.textContent =
-            currentProfile.phone ||
-            "-";
-
+    if ($("orderResellerPhone")) {
+        $("orderResellerPhone").textContent =
+            currentProfile.phone || "-";
     }
 
 }
 
 
-/* =====================================================
-   13. ORDER CALCULATION
-===================================================== */
+/* =========================================================
+   13. LOAD PRODUCTS
+========================================================= */
 
-function calculateOrder() {
+async function loadProductsIntoOrderForm() {
 
-    const productCostElement =
-        document.getElementById(
-            "productCost"
+    const select =
+        $("orderProductSelect");
+
+
+    if (!select) {
+        return;
+    }
+
+
+    const { data, error } =
+        await supabaseClient
+            .from("products")
+            .select("*")
+            .eq("active", true)
+            .order("created_at", {
+                ascending: false
+            });
+
+
+    if (error) {
+
+        console.error(
+            "Product loading error:",
+            error
         );
-
-
-    const quantityElement =
-        document.getElementById(
-            "productQuantity"
-        );
-
-
-    const sellingPriceElement =
-        document.getElementById(
-            "customerProductPrice"
-        );
-
-
-    const deliveryElement =
-        document.getElementById(
-            "deliveryCharge"
-        );
-
-
-    const codElement =
-        document.getElementById(
-            "codAmount"
-        );
-
-
-    if (
-        !productCostElement ||
-        !quantityElement ||
-        !sellingPriceElement ||
-        !deliveryElement ||
-        !codElement
-    ) {
 
         return;
+    }
+
+
+    select.innerHTML =
+        `<option value="">
+            Select Product
+        </option>`;
+
+
+    (data || []).forEach(product => {
+
+        const option =
+            document.createElement("option");
+
+
+        option.value =
+            product.id;
+
+
+        option.textContent =
+            product.name +
+            " | Cost " +
+            money(product.cost);
+
+
+        option.dataset.cost =
+            product.cost;
+
+
+        select.appendChild(option);
+
+    });
+
+}
+
+
+/* =========================================================
+   14. PRODUCT SELECT
+========================================================= */
+
+function productSelected() {
+
+    const select =
+        $("orderProductSelect");
+
+
+    if (!select) {
+        return;
+    }
+
+
+    const option =
+        select.options[
+            select.selectedIndex
+        ];
+
+
+    if (!option) {
+        return;
+    }
+
+
+    const cost =
+        Number(
+            option.dataset.cost || 0
+        );
+
+
+    if ($("productCost")) {
+
+        $("productCost").value =
+            cost;
 
     }
 
 
+    if ($("orderProductName")) {
+
+        $("orderProductName").value =
+            option.textContent
+                .split(" | Cost")[0];
+
+    }
+
+
+    calculateOrder();
+
+}
+
+
+/* =========================================================
+   15. ORDER CALCULATION
+========================================================= */
+
+function calculateOrder() {
+
     const productCost =
         Number(
-            productCostElement.value || 0
+            $("productCost")?.value || 0
         );
 
 
     const quantity =
         Number(
-            quantityElement.value || 1
+            $("productQuantity")?.value || 1
         );
 
 
     const sellingPrice =
         Number(
-            sellingPriceElement.value || 0
+            $("customerProductPrice")?.value || 0
         );
 
 
     const delivery =
         Number(
-            deliveryElement.value || 0
+            $("deliveryCharge")?.value || 0
         );
 
 
     const cod =
         Number(
-            codElement.value || 0
+            $("codAmount")?.value || 0
         );
 
 
     const totalProductCost =
-        productCost *
-        quantity;
+        productCost * quantity;
 
 
-    /*
-       PROFIT
+    const totalCustomerPay =
+        sellingPrice + delivery;
 
-       Customer Selling Price
-       - Product Cost
-       - Delivery Charge
-
-       = Reseller Profit
-    */
 
     const profit =
         sellingPrice -
-        totalProductCost -
-        delivery;
+        totalProductCost;
 
 
-    const summaryProductPrice =
-        document.getElementById(
-            "summaryProductPrice"
-        );
+    if ($("summaryProductPrice")) {
 
-
-    const summaryDelivery =
-        document.getElementById(
-            "summaryDelivery"
-        );
-
-
-    const summaryCOD =
-        document.getElementById(
-            "summaryCOD"
-        );
-
-
-    const summaryProfit =
-        document.getElementById(
-            "summaryProfit"
-        );
-
-
-    if (summaryProductPrice) {
-
-        summaryProductPrice.textContent =
-            "৳" +
-            sellingPrice.toFixed(2);
+        $("summaryProductPrice")
+            .textContent =
+            money(sellingPrice);
 
     }
 
 
-    if (summaryDelivery) {
+    if ($("summaryDelivery")) {
 
-        summaryDelivery.textContent =
-            "৳" +
-            delivery.toFixed(2);
-
-    }
-
-
-    if (summaryCOD) {
-
-        summaryCOD.textContent =
-            "৳" +
-            cod.toFixed(2);
+        $("summaryDelivery")
+            .textContent =
+            money(delivery);
 
     }
 
 
-    if (summaryProfit) {
+    if ($("summaryCOD")) {
 
-        summaryProfit.textContent =
-            "৳" +
-            profit.toFixed(2);
+        $("summaryCOD")
+            .textContent =
+            money(cod);
+
+    }
+
+
+    if ($("summaryProfit")) {
+
+        $("summaryProfit")
+            .textContent =
+            money(profit);
+
+    }
+
+
+    if ($("summaryTotal")) {
+
+        $("summaryTotal")
+            .textContent =
+            money(totalCustomerPay);
 
     }
 
 }
 
 
-/* =====================================================
-   14. AUTO CALCULATION LISTENER
-===================================================== */
+/* =========================================================
+   16. AUTO CALCULATION LISTENER
+========================================================= */
 
 document.addEventListener(
     "input",
@@ -904,13 +751,9 @@ document.addEventListener(
         const ids = [
 
             "productCost",
-
             "productQuantity",
-
             "customerProductPrice",
-
             "deliveryCharge",
-
             "codAmount"
 
         ];
@@ -930,19 +773,34 @@ document.addEventListener(
 );
 
 
-/* =====================================================
-   15. SUBMIT ORDER
-===================================================== */
+document.addEventListener(
+    "change",
+    function(event) {
+
+        if (
+            event.target.id ===
+            "orderProductSelect"
+        ) {
+
+            productSelected();
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   17. SUBMIT ORDER
+========================================================= */
 
 async function submitOrder(event) {
 
     event.preventDefault();
 
 
-    if (
-        !currentUser ||
-        !currentProfile
-    ) {
+    if (!currentUser ||
+        !currentProfile) {
 
         alert(
             "Please login first."
@@ -952,270 +810,134 @@ async function submitOrder(event) {
     }
 
 
-    /* PRODUCT */
-
     const productName =
-        document
-            .getElementById(
-                "orderProductName"
-            )
-            .value
-            .trim();
+        $("orderProductName")
+            ?.value.trim() || "";
 
 
     const productCost =
         Number(
-            document
-                .getElementById(
-                    "productCost"
-                )
-                .value
+            $("productCost")?.value || 0
         );
 
 
     const quantity =
         Number(
-            document
-                .getElementById(
-                    "productQuantity"
-                )
-                .value
+            $("productQuantity")?.value || 1
         );
 
 
     const sellingPrice =
         Number(
-            document
-                .getElementById(
-                    "customerProductPrice"
-                )
-                .value
+            $("customerProductPrice")
+                ?.value || 0
         );
 
-
-    /* DELIVERY */
 
     const delivery =
         Number(
-            document
-                .getElementById(
-                    "deliveryCharge"
-                )
-                .value
+            $("deliveryCharge")
+                ?.value || 0
         );
 
-
-    /* COD */
 
     const cod =
         Number(
-            document
-                .getElementById(
-                    "codAmount"
-                )
-                .value
+            $("codAmount")
+                ?.value || 0
         );
 
 
-    /* CUSTOMER */
-
     const customerName =
-        document
-            .getElementById(
-                "customerName"
-            )
-            .value
-            .trim();
+        $("customerName")
+            ?.value.trim() || "";
 
 
     const customerPhone =
-        document
-            .getElementById(
-                "customerPhone"
-            )
-            .value
-            .trim();
+        $("customerPhone")
+            ?.value.trim() || "";
 
 
     const district =
-        document
-            .getElementById(
-                "customerDistrict"
-            )
-            .value
-            .trim();
+        $("customerDistrict")
+            ?.value.trim() || "";
 
 
     const area =
-        document
-            .getElementById(
-                "customerArea"
-            )
-            .value
-            .trim();
+        $("customerArea")
+            ?.value.trim() || "";
 
 
     const address =
-        document
-            .getElementById(
-                "customerAddress"
-            )
-            .value
-            .trim();
+        $("customerAddress")
+            ?.value.trim() || "";
 
 
     const paymentMethod =
-        document
-            .getElementById(
-                "paymentMethod"
-            )
-            .value;
+        $("paymentMethod")
+            ?.value || "COD";
 
 
     const note =
-        document
-            .getElementById(
-                "customerNote"
-            )
-            .value
-            .trim();
+        $("customerNote")
+            ?.value.trim() || "";
 
-
-    /* VALIDATION */
 
     if (!productName) {
 
         alert(
-            "Please enter product name."
+            "Please select or enter a product."
         );
 
         return;
     }
 
 
-    if (
-        productCost <= 0
-    ) {
+    if (!customerName ||
+        !customerPhone ||
+        !address) {
 
         alert(
-            "Please enter valid product cost."
+            "Please enter customer name, phone and address."
         );
 
         return;
-    }
-
-
-    if (
-        quantity <= 0
-    ) {
-
-        alert(
-            "Quantity must be at least 1."
-        );
-
-        return;
-    }
-
-
-    if (
-        sellingPrice <= 0
-    ) {
-
-        alert(
-            "Please enter customer selling price."
-        );
-
-        return;
-    }
-
-
-    if (
-        delivery < 0
-    ) {
-
-        alert(
-            "Delivery charge cannot be negative."
-        );
-
-        return;
-    }
-
-
-    if (
-        cod < 0
-    ) {
-
-        alert(
-            "COD amount cannot be negative."
-        );
-
-        return;
-    }
-
-
-    if (!customerName) {
-
-        alert(
-            "Please enter customer name."
-        );
-
-        return;
-    }
-
-
-    if (!customerPhone) {
-
-        alert(
-            "Please enter customer phone."
-        );
-
-        return;
-    }
-
-
-    if (!customerAddressValid(address)) {
-
-        alert(
-            "Please enter customer address."
-        );
-
-        return;
-    }
-
-
-    /* PROFIT */
-
-    const profit =
-        sellingPrice -
-        (
-            productCost *
-            quantity
-        ) -
-        delivery;
-
-
-    const message =
-        document.getElementById(
-            "orderMessage"
-        );
-
-
-    if (message) {
-
-        message.textContent =
-            "Submitting order...";
-
     }
 
 
     /*
-       IMPORTANT
+       PROFIT
 
-       RESELLER INFORMATION IS TAKEN
-       FROM THE LOGGED-IN PROFILE.
+       Customer selling price
+       - product cost
 
-       USER CANNOT CHOOSE ANOTHER
-       RESELLER ID FROM THE FORM.
+       Delivery charge is kept separately.
+    */
+
+    const totalProductCost =
+        productCost * quantity;
+
+
+    const profit =
+        sellingPrice -
+        totalProductCost;
+
+
+    const message =
+        $("orderMessage");
+
+
+    if (message) {
+        message.textContent =
+            "Submitting order...";
+    }
+
+
+    /*
+       IMPORTANT:
+       Reseller ID + Name + Phone
+       are automatically taken from
+       the logged-in reseller profile.
     */
 
     const orderData = {
@@ -1224,16 +946,13 @@ async function submitOrder(event) {
             currentUser.id,
 
         reseller_code:
-            currentProfile.reseller_id ||
-            null,
+            currentProfile.reseller_id,
 
         reseller_name:
-            currentProfile.full_name ||
-            null,
+            currentProfile.full_name,
 
         reseller_phone:
-            currentProfile.phone ||
-            null,
+            currentProfile.phone,
 
         product_name:
             productName,
@@ -1257,4 +976,218 @@ async function submitOrder(event) {
             profit,
 
         customer_name:
-      
+            customerName,
+
+        customer_phone:
+            customerPhone,
+
+        customer_district:
+            district,
+
+        customer_area:
+            area,
+
+        customer_address:
+            address,
+
+        payment_method:
+            paymentMethod,
+
+        customer_note:
+            note,
+
+        status:
+            "pending"
+
+    };
+
+
+    const {
+        data,
+        error
+    } =
+        await supabaseClient
+            .from("orders")
+            .insert(orderData)
+            .select()
+            .single();
+
+
+    if (error) {
+
+        console.error(
+            "Order submission error:",
+            error
+        );
+
+
+        if (message) {
+
+            message.textContent =
+                "Order failed: " +
+                error.message;
+
+        }
+
+        return;
+    }
+
+
+    if (message) {
+
+        message.textContent =
+            "Order submitted successfully!";
+
+    }
+
+
+    alert(
+        "Order submitted successfully!\n\n" +
+        "Order ID: " +
+        data.id
+    );
+
+
+    if ($("orderForm")) {
+
+        $("orderForm").reset();
+
+    }
+
+
+    if ($("productQuantity")) {
+
+        $("productQuantity").value =
+            1;
+
+    }
+
+
+    calculateOrder();
+
+
+    await loadResellerStats(
+        currentUser.id
+    );
+
+}
+
+
+/* =========================================================
+   18. MY ORDERS
+========================================================= */
+
+async function openMyOrders() {
+
+    closeSections();
+
+
+    if ($("myOrdersSection")) {
+
+        $("myOrdersSection")
+            .classList.remove("hidden");
+
+    }
+
+
+    await loadMyOrders();
+
+}
+
+
+async function loadMyOrders() {
+
+    if (!currentUser) {
+        return;
+    }
+
+
+    const list =
+        $("myOrdersList");
+
+
+    if (!list) {
+        return;
+    }
+
+
+    list.innerHTML =
+        "<div class='empty-state'>Loading orders...</div>";
+
+
+    const {
+        data,
+        error
+    } =
+        await supabaseClient
+            .from("orders")
+            .select("*")
+            .eq(
+                "reseller_id",
+                currentUser.id
+            )
+            .order(
+                "created_at",
+                {
+                    ascending: false
+                }
+            );
+
+
+    if (error) {
+
+        console.error(error);
+
+        list.innerHTML =
+            "<div class='empty-state'>Unable to load orders.</div>";
+
+        return;
+    }
+
+
+    if (!data ||
+        data.length === 0) {
+
+        list.innerHTML =
+            "<div class='empty-state'>No orders found.</div>";
+
+        return;
+    }
+
+
+    list.innerHTML =
+        data.map(order => `
+
+            <div class="order-card">
+
+                <div class="order-card-header">
+
+                    <strong>
+                        Order #${escapeHTML(order.id)}
+                    </strong>
+
+                    <span class="order-status">
+                        ${escapeHTML(
+                            order.status || "pending"
+                        )}
+                    </span>
+
+                </div>
+
+
+                <div class="order-details">
+
+                    <div>
+                        Product:
+                        ${escapeHTML(
+                            order.product_name || "-"
+                        )}
+                    </div>
+
+
+                    <div>
+                        Quantity:
+                        ${escapeHTML(
+                            order.quantity || 1
+                        )}
+          
