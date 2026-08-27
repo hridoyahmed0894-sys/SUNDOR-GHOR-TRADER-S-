@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SUNDOR GHOR TRADER'S</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+
+
+<!-- =====================================================
+     LANDING PAGE
+===================================================== -->
+
+<div id="landingPage" class="page">
+
+    <div class="landing-card">
+
+        <div class="logo">SG</div>
+
+        <h1>SUNDOR GHOR TRADER'S</h1>
+
+        <p class="tagline">
+            Home Decor Reseller Management Portal
+        </p>
+
+        <button
+            class="btn primary"
+            onclick="showPage('loginPage')">
+
+            Login
+
+        </button>
+
+        <button
+            class="btn secondary"
+            onclick="showPage('registerPage')">
+
+            Become a Reseller
+
+        </button>
+
+        <div class="secure">
+            🔒 Authorized Resellers Only
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     LOGIN PAGE
+===================================================== -->
+
+<div id="loginPage" class="page hidden">
+
+    <div class="auth-card">
+
+        <div class="logo">SG</div>
+
+        <h2>Welcome Back</h2>
+
+        <p>Login to your reseller account</p>
+
+        <form onsubmit="login(event)">
+
+            <label>Email</label>
+
+            <input
+                type="email"
+                id="loginEmail"
+                placeholder="Enter your email"
+                required
+            >
+
+            <label>Password</label>
+
+            <input
+                type="password"
+                id="loginPassword"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button class="btn primary full">
+                Login
+            </button>
+
+        </form>
+
+        <div id="loginMessage" class="message"></div>
+
+        <button
+            class="text-btn"
+            onclick="showPage('forgotPage')">
+
+            Forgot Password?
+
+        </button>
+
+        <p class="bottom-text">
+
+            Don't have an account?
+
+            <button
+                class="link-btn"
+                onclick="showPage('registerPage')">
+
+                Register
+
+            </button>
+
+        </p>
+
+        <button
+            class="back-btn"
+            onclick="showPage('landingPage')">
+
+            ← Back
+
+        </button>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     REGISTER
+===================================================== -->
+
+<div id="registerPage" class="page hidden">
+
+    <div class="auth-card">
+
+        <div class="logo">SG</div>
+
+        <h2>Create Reseller Account</h2>
+
+        <p>Join SUNDOR GHOR TRADER'S</p>
+
+        <form onsubmit="registerUser(event)">
+
+            <label>Full Name</label>
+
+            <input
+                type="text"
+                id="registerName"
+                placeholder="Your full name"
+                required
+            >
+
+            <label>Phone Number</label>
+
+            <input
+                type="tel"
+                id="registerPhone"
+                placeholder="01XXXXXXXXX"
+                required
+            >
+
+            <label>Email</label>
+
+            <input
+                type="email"
+                id="registerEmail"
+                placeholder="Your email"
+                required
+            >
+
+            <label>Password</label>
+
+            <input
+                type="password"
+                id="registerPassword"
+                placeholder="Minimum 6 characters"
+                minlength="6"
+                required
+            >
+
+            <button class="btn primary full">
+                Create Account
+            </button>
+
+        </form>
+
+        <div id="registerMessage" class="message"></div>
+
+        <p class="bottom-text">
+
+            Already have an account?
+
+            <button
+                class="link-btn"
+                onclick="showPage('loginPage')">
+
+                Login
+
+            </button>
+
+        </p>
+
+        <button
+            class="back-btn"
+            onclick="showPage('landingPage')">
+
+            ← Back
+
+        </button>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     FORGOT PASSWORD
+===================================================== -->
+
+<div id="forgotPage" class="page hidden">
+
+    <div class="auth-card">
+
+        <div class="logo">SG</div>
+
+        <h2>Reset Password</h2>
+
+        <p>Enter your registered email</p>
+
+        <form onsubmit="resetPassword(event)">
+
+            <label>Email</label>
+
+            <input
+                type="email"
+                id="resetEmail"
+                placeholder="Your email"
+                required
+            >
+
+            <button class="btn primary full">
+                Send Reset Link
+            </button>
+
+        </form>
+
+        <div id="resetMessage" class="message"></div>
+
+        <button
+            class="back-btn"
+            onclick="showPage('loginPage')">
+
+            ← Back to Login
+
+        </button>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     RESELLER DASHBOARD
+===================================================== -->
+
+<div
+    id="resellerDashboard"
+    class="dashboard-page hidden">
+
+
+    <header class="topbar">
+
+        <div class="brand-small">
+
+            <div class="mini-logo">
+                SG
+            </div>
+
+            <div>
+
+                <strong>SUNDOR GHOR</strong>
+
+                <small>
+                    RESELLER PORTAL
+                </small>
+
+            </div>
+
+        </div>
+
+        <button
+            class="logout-btn"
+            onclick="logout()">
+
+            Logout
+
+        </button>
+
+    </header>
+
+
+
+    <main class="dashboard">
+
+
+        <!-- WELCOME -->
+
+        <div class="welcome">
+
+            <p>Welcome back 👋</p>
+
+            <h2 id="resellerName">
+                Reseller
+            </h2>
+
+            <span id="resellerID">
+                Reseller ID
+            </span>
+
+        </div>
+
+
+
+        <!-- RESELLER INFORMATION -->
+
+        <div class="profile-mini-card">
+
+            <div>
+
+                <span>Reseller ID</span>
+
+                <strong id="profileResellerID">
+                    -
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Name</span>
+
+                <strong id="profileResellerName">
+                    -
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Phone</span>
+
+                <strong id="profileResellerPhone">
+                    -
+                </strong>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- STATS -->
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+
+                <span>
+                    Wallet Balance
+                </span>
+
+                <strong id="resellerBalance">
+                    ৳0.00
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <span>
+                    Total Orders
+                </span>
+
+                <strong id="totalOrders">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <span>
+                    Delivered
+                </span>
+
+                <strong id="deliveredOrders">
+                    0
+                </strong>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <span>
+                    Total Profit
+                </span>
+
+                <strong id="totalProfit">
+                    ৳0.00
+                </strong>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- MENU -->
+
+        <h3 class="section-title">
+            Reseller Menu
+        </h3>
+
+
+        <div class="menu-grid">
+
+
+            <div
+                class="menu-card"
+                onclick="openPlaceOrder()">
+
+                <div class="menu-icon">
+                    🛒
+                </div>
+
+                <strong>
+                    Place Order
+                </strong>
+
+                <small>
+                    Submit customer order
+                </small>
+
+            </div>
+
+
+
+            <div
+                class="menu-card"
+                onclick="openProducts()">
+
+                <div class="menu-icon">
+                    📦
+                </div>
+
+                <strong>
+                    Products
+                </strong>
+
+                <small>
+                    Browse home decor products
+                </small>
+
+            </div>
+
+
+
+            <div
+                class="menu-card"
+                onclick="openMyOrders()">
+
+                <div class="menu-icon">
+                    📋
+                </div>
+
+                <strong>
+                    My Orders
+                </strong>
+
+                <small>
+                    Track your orders
+                </small>
+
+            </div>
+
+
+
+            <div
+                class="menu-card"
+                onclick="comingSoon('Wallet')">
+
+                <div class="menu-icon">
+                    💰
+                </div>
+
+                <strong>
+                    Wallet
+                </strong>
+
+                <small>
+                    Balance & transactions
+                </small>
+
+            </div>
+
+
+
+            <div
+                class="menu-card"
+                onclick="comingSoon('Withdraw')">
+
+                <div class="menu-icon">
+                    💸
+                </div>
+
+                <strong>
+                    Withdraw
+                </strong>
+
+                <small>
+                    Request your earnings
+                </small>
+
+            </div>
+
+
+
+            <div
+                class="menu-card"
+                onclick="comingSoon('Profile')">
+
+                <div class="menu-icon">
+                    👤
+                </div>
+
+                <strong>
+                    My Profile
+                </strong>
+
+                <small>
+                    Manage your account
+                </small>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- =================================================
+             PLACE ORDER SECTION
+        ================================================== -->
+
+        <section
+            id="placeOrderSection"
+            class="content-section hidden">
+
+            <div class="section-header">
+
+                <div>
+
+                    <h2>
+                        Place New Order
+                    </h2>
+
+                    <p>
+                        Customer order information
+                    </p>
+
+                </div>
+
+                <button
+                    class="close-section"
+                    onclick="closeSections()">
+
+                    ✕
+
+                </button>
+
+            </div>
+
+
+
+            <!-- RESELLER INFO -->
+
+            <div class="order-reseller-box">
+
+                <h3>
+                    Reseller Information
+                </h3>
+
+                <div class="order-info-grid">
+
+                    <div>
+                        <span>Reseller ID</span>
+                        <strong id="orderResellerID">-</strong>
+                    </div>
+
+                    <div>
+                        <span>Name</span>
+                        <strong id="orderResellerName">-</strong>
+                    </div>
+
+                    <div>
+                        <span>Phone</span>
+                        <strong id="orderResellerPhone">-</strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <form
+                id="orderForm"
+                onsubmit="submitOrder(event)">
+
+
+                <!-- PRODUCT -->
+
+                <div class="form-section">
+
+                    <h3>
+                        Product Information
+                    </h3>
+
+
+                    <label>
+                        Product Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="orderProductName"
+                        placeholder="Enter product name"
+                        required
+                    >
+
+
+                    <div class="two-column">
+
+                        <div>
+
+                            <label>
+                                Product Cost
+                            </label>
+
+                            <input
+                                type="number"
+                                id="productCost"
+                                placeholder="Supplier cost"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div>
+
+                            <label>
+                                Quantity
+                            </label>
+
+                            <input
+                                type="number"
+                                id="productQuantity"
+                                value="1"
+                                min="1"
+                                required
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <label>
+                        Customer Selling Price
+                    </label>
+
+                    <input
+                        type="number"
+                        id="customerProductPrice"
+                        placeholder="Product price charged to customer"
+                        min="0"
+                        step="0.01"
+                        required
+                    >
+
+                </div>
+
+
+
+                <!-- CUSTOMER -->
+
+                <div class="form-section">
+
+                    <h3>
+                        Customer Information
+                    </h3>
+
+
+                    <label>
+                        Customer Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="customerName"
+                        placeholder="Customer full name"
+                        required
+                    >
+
+
+                    <label>
+                        Customer Phone
+                    </label>
+
+                    <input
+                        type="tel"
+                        id="customerPhone"
+                        placeholder="01XXXXXXXXX"
+                        required
+                    >
+
+
+                    <label>
+                        District
+                    </label>
+
+                    <input
+                        type="text"
+                        id="customerDistrict"
+                        placeholder="Customer district"
+                        required
+                    >
+
+
+                    <label>
+                        Area / Thana
+                    </label>
+
+                    <input
+                        type="text"
+                        id="customerArea"
+                        placeholder="Area / Thana"
+                        required
+                    >
+
+
+                    <label>
+                        Full Delivery Address
+                    </label>
+
+                    <textarea
+                        id="customerAddress"
+                        placeholder="House, road, village, market etc."
+                        rows="4"
+                        required></textarea>
+
+                </div>
+
+
+
+                <!-- DELIVERY -->
+
+                <div class="form-section">
+
+                    <h3>
+                        Delivery & Payment
+                    </h3>
+
+
+                    <div class="two-column">
+
+
+                        <div>
+
+                            <label>
+                                Delivery Charge
+                            </label>
+
+                            <input
+                                type="number"
+                                id="deliveryCharge"
+                                placeholder="e.g. 120"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div>
+
+                            <label>
+                                COD Amount
+                            </label>
+
+                            <input
+                                type="number"
+                                id="codAmount"
+                                placeholder="Amount to collect"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
+                        </div>
+
+
+                    </div>
+
+
+                    <label>
+                        Payment Method
+                    </label>
+
+                    <select id="paymentMethod">
+
+                        <option value="cod">
+                            Cash on Delivery
+                        </option>
+
+                    </select>
+
+
+                    <label>
+                        Customer Note
+                    </label>
+
+                    <textarea
+                        id="customerNote"
+                        placeholder="Any special instruction..."
+                        rows="3"></textarea>
+
+                </div>
+
+
+
+                <!-- PROFIT SUMMARY -->
+
+                <div class="profit-box">
+
+                    <h3>
+                        Order Summary
+                    </h3>
+
+
+                    <div class="summary-row">
+
+                        <span>
+                            Product Price
+                        </span>
+
+                        <strong id="summaryProductPrice">
+                            ৳0.00
+                        </strong>
+
+                    </div>
+
+
+                    <div class="summary-row">
+
+                        <span>
+                            Delivery Charge
+                        </span>
+
+                        <strong id="summaryDelivery">
+                            ৳0.00
+                        </strong>
+
+                    </div>
+
+
+                    <div class="summary-row total">
+
+                        <span>
+                            Customer COD
+                        </span>
+
+                        <strong id="summaryCOD">
+                            ৳0.00
+                        </strong>
+
+                    </div>
+
+
+                    <div class="summary-row profit">
+
+                        <span>
+                            Estimated Reseller Profit
+                        </span>
+
+                        <strong id="summaryProfit">
+                            ৳0.00
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+
+                <div
+                    id="orderMessage"
+                    class="message">
+                </div>
+
+
+                <button
+                    type="submit"
+                    class="btn primary full">
+
+                    Submit Order
+
+                </button>
+
+
+            </form>
+
+        </section>
+
+
+
+        <!-- =================================================
+             PRODUCTS SECTION
+        ================================================== -->
+
+        <section
+            id="productsSection"
+            class="content-section hidden">
+
+            <div class="section-header">
+
+                <div>
+
+                    <h2>
+                        Products
+                    </h2>
+
+                    <p>
+                        Available home decor products
+                    </p>
+
+                </div>
+
+                <button
+                    class="close-section"
+                    onclick="closeSections()">
+
+            
