@@ -9,9 +9,11 @@
    1. SUPABASE CONFIGURATION
 ========================================================= */
 
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_URL =
+    "https://jbdnndzfozyvkcdmpwwd.supabase.co";
 
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_ANON_KEY =
+    "sb_publishable_9pYrqK6R-GAOqURbwnyLRQ_b6k0tAtK";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
